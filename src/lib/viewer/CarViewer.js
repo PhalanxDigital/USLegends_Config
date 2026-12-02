@@ -306,6 +306,10 @@ export class CarViewer {
     const spin = Math.hypot(size.x, size.z); // widest the car gets as it turns
     const fit = Math.max(size.y / 2 / Math.tan(vHalf), spin / 2 / Math.tan(hHalf)) + spin * 0.25;
     this.fitDistance = fit;
+    // From straight overhead the whole footprint has to fit, whichever way the car is turned,
+    // within about 80% of the narrower side of the view.
+    this.topFitDistance = Math.max(fit, spin / 2 / (Math.tan(Math.min(vHalf, hHalf)) * 0.8));
+    this.startElevation = cam.elevationDeg * DEG;
 
     const polar = (90 - cam.elevationDeg) * DEG;
     const theta = Math.PI / 2 - cam.startAzimuthDeg * DEG;
@@ -315,8 +319,10 @@ export class CarViewer {
     this.camera.position.copy(pos);
     // aim a little below center so the car sits above the buttons along the bottom edge
     this.controls.target.copy(center).add(new THREE.Vector3(0, -size.y * (cam.targetDrop ?? 0), 0));
-    this.controls.minPolarAngle = polar;
-    this.controls.maxPolarAngle = polar;
+    // tilt range: polar angle is measured down from straight overhead
+    this.controls.minPolarAngle = (90 - (cam.maxElevationDeg ?? cam.elevationDeg)) * DEG;
+    this.controls.maxPolarAngle = (90 - (cam.minElevationDeg ?? cam.elevationDeg)) * DEG;
+    this.currentFit = fit;
     this.applyZoomLimits();
     this.camera.updateProjectionMatrix();
     this.controls.update();
@@ -340,8 +346,36 @@ export class CarViewer {
     if (!this.car || !this.fitDistance) return;
     const cam = this.car.camera;
     const compact = this.container.clientWidth < 600;
-    this.controls.minDistance = this.fitDistance * cam.minDistance;
-    this.controls.maxDistance = this.fitDistance * (compact ? cam.mobileMaxDistance : cam.maxDistance);
+    const fit = this.currentFit ?? this.fitDistance;
+    this.controls.minDistance = fit * cam.minDistance;
+    this.controls.maxDistance = fit * (compact ? cam.mobileMaxDistance : cam.maxDistance);
+  }
+
+  /**
+   * The distance at which the car fits, for a camera tilted `elevation` radians above the horizon.
+   * At or below the starting tilt it's the normal side-view distance; it grows toward
+   * topFitDistance as the camera rises to straight overhead.
+   */
+  fitAt(elevation) {
+    const s0 = Math.sin(this.startElevation);
+    const t = THREE.MathUtils.clamp((Math.sin(elevation) - s0) / (1 - s0), 0, 1);
+    return this.fitDistance + (this.topFitDistance - this.fitDistance) * t;
+  }
+
+  /**
+   * Pulls the camera back as it tilts up (and in again as it comes down), so the car stays in view
+   * from overhead. The visitor's own zoom level is kept: everything scales with the fit distance.
+   */
+  keepCarInView() {
+    if (!this.currentFit) return false;
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const length = offset.length();
+    const fit = this.fitAt(Math.asin(THREE.MathUtils.clamp(offset.y / length, -1, 1)));
+    if (Math.abs(fit - this.currentFit) < 1e-6) return false;
+    this.camera.position.copy(this.controls.target).add(offset.multiplyScalar(fit / this.currentFit));
+    this.currentFit = fit;
+    this.applyZoomLimits();
+    return true;
   }
 
   /** selections: { categoryId: optionId } */
@@ -421,6 +455,7 @@ export class CarViewer {
   tick() {
     this.raf = requestAnimationFrame(this.tick);
     if (this.controls.update()) this.needsRender = true;
+    if (this.keepCarInView()) this.needsRender = true;
     if (!this.needsRender || !this.current) return;
     this.needsRender = false;
     if (this.anchorsDirty) this.computeAnchors();

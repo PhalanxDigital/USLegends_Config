@@ -127,6 +127,7 @@ Optional environment variables (*Site configuration › Environment variables*):
 - Added: a "Request a build" path for the Bandolero.
 - Added: body color on phones, as the last carousel step. The old build hid it.
 - Added: each car keeps its choices when you switch tabs, and hotspot labels appear on hover.
+- Added: the camera can tilt from just above the ground up to a straight-down overhead view (never under the car). It pulls back automatically as it rises so the whole car stays in view. The old build locked the tilt near eye level. Limits: `minElevationDeg` and `maxElevationDeg` in the config.
 - All cars, options, labels and colors now live in one config file.
 
 ## Open items

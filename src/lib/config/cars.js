@@ -35,7 +35,10 @@ export const PAINT_COLORS = [
 const CAMERA = {
   fov: 42, // a fairly wide lens, like the Sketchfab version (which used 60)
   startAzimuthDeg: 38, // where the camera starts, measured from the front of the car toward its left side
-  elevationDeg: 7, // tilt is locked at this angle, like the Sketchfab version
+  elevationDeg: 7, // starting tilt above the horizon
+  // how far visitors can tilt: from just above the ground (never under the car) up to straight overhead
+  minElevationDeg: 2,
+  maxElevationDeg: 90,
   distance: 0.98, // 1 = the whole car just fits; larger = further away
   mobileDistance: 1.0,
   minDistance: 0.85,
