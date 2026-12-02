@@ -8,8 +8,5 @@
 [functions]
   directory = "netlify/functions"
 
-# Model files are fingerprinted by the build, so they can be cached for a long time.
-[[headers]]
-  for = "/assets/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+# Response headers (caching, and the cross-site permission the embed needs) are in public/_headers,
+# which Netlify reads for both Git builds and drag-and-drop deploys.

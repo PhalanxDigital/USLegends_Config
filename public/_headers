@@ -1,0 +1,17 @@
+# Netlify response headers (https://docs.netlify.com/routing/headers/).
+# Kept here rather than in netlify.toml so drag-and-drop deploys get them too.
+
+# Model and image files are fingerprinted by the build, so they can be cached for a long time.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The embeddable builder (/embed/car-builder.js) runs on other websites, which load its script,
+# models, images and fonts from here; browsers only allow that with this header.
+/embed/*
+  Access-Control-Allow-Origin: *
+
+# The embed's files are fingerprinted too, except car-builder.js itself, which keeps its name so
+# the client's embed code never changes; Netlify revalidates it, so updates reach visitors at once.
+# (The cross-site header comes from the /embed/* rule; repeating it here would send it twice.)
+/embed/assets/*
+  Cache-Control: public, max-age=31536000, immutable

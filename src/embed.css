@@ -1,0 +1,71 @@
+/*
+ * Base styles for the embedded car builder (src/embed.js). They live inside the builder's
+ * shadow root, so they only affect the builder, and the host site's styles can't reach in.
+ * Same look as src/app.css, which the standalone site uses.
+ */
+
+/* `all: initial` stops the host page's inherited text styles (font size, line height,
+   alignment, letter spacing...) from flowing into the builder. */
+:host {
+  all: initial;
+  display: block;
+  position: relative;
+  /* the box's height on desktop; set with the embed's `height` option */
+  height: var(--usl-height, min(800px, 90vh));
+  background-color: var(--usl-background, #151616);
+  font-family: 'Exo 2', sans-serif;
+  font-size: 16px;
+  color: rgb(229, 229, 229);
+  -webkit-font-smoothing: antialiased;
+}
+/* on phones the builder grows to fit its content, so the page scrolls normally */
+@media (max-width: 480px) {
+  :host {
+    height: auto;
+  }
+}
+:host([hidden]) {
+  display: none;
+}
+
+.usl-root {
+  height: 100%;
+}
+
+button {
+  border: 1px solid rgba(229, 229, 229, 0.2);
+  background: none;
+  padding: 20px 30px;
+  border-radius: 5px;
+  font-family: 'Exo 2', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 14px;
+  text-transform: uppercase;
+  color: #ebebeb;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid rgb(245, 53, 41);
+  outline-offset: 2px;
+}
+button:disabled {
+  cursor: default;
+}
+
+h3 {
+  font-family: 'Alliance', sans-serif;
+  /* px and cqi instead of rem and vw, so the host site's root font size can't change it */
+  font-size: clamp(18px, 16.8px + 0.375cqi, 24px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  text-transform: capitalize;
+  color: #ebebeb;
+  text-align: center;
+}
+
+input,
+select {
+  font-family: inherit;
+}

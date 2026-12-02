@@ -18,16 +18,30 @@ export function buildLeadPayload(car, build, customerData) {
   return { car: car.leadName, color: color.id, parts, customerData: { ...customerData } };
 }
 
+/**
+ * Where leads are posted: /api/submit on the site this code was loaded from. On the car builder's
+ * own site that's the same site; when embedded on another website it's still the car builder's
+ * Netlify site, because the address is worked out from this script's own location.
+ */
+let leadEndpoint = new URL(/* @vite-ignore */ '/api/submit', import.meta.url).href;
+
+/** Overrides the lead address (the embed's `leadEndpoint` option). */
+export function setLeadEndpoint(url) {
+  if (url) leadEndpoint = new URL(url, import.meta.url).href;
+}
+
+/** Builds with no lead server: the static preview and the drag-and-drop demos. */
+const NO_LEAD_SERVER = ['preview', 'demo', 'embed-demo'].includes(import.meta.env.MODE);
+
 /** @returns {Promise<{ ok: boolean, preview?: boolean }>} */
 export async function submitLead(payload) {
-  // The static preview and the drag-and-drop demo have no lead server, so nothing is sent.
-  if (import.meta.env.MODE === 'preview' || import.meta.env.MODE === 'demo') {
+  if (NO_LEAD_SERVER) {
     console.info('[preview] Lead not sent. Payload would be:', payload);
     await new Promise((r) => setTimeout(r, 500));
     return { ok: true, preview: true };
   }
   try {
-    const res = await fetch('/api/submit', {
+    const res = await fetch(leadEndpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

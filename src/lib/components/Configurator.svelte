@@ -8,6 +8,7 @@
   let { car, build = $bindable(), onrequest } = $props();
 
   let host;
+  let root;
   let viewer = $state.raw(null);
   let loadedCarId = $state(null);
   let loading = $state({ loading: true, progress: 0 });
@@ -15,7 +16,7 @@
   let hotspots = $state([]);
   let activeCategoryId = $state(null); // desktop panel, opened from a hotspot
   let mobileStep = $state(0);
-  let compact = $state(false); // phone layout (matches the original 480px breakpoint)
+  let compact = $state(false); // phone layout (the original's 480px breakpoint, measured on the builder)
 
   const categories = $derived(car.categories);
   const activeCategory = $derived(categories.find((c) => c.id === activeCategoryId) ?? null);
@@ -28,10 +29,12 @@
   const paintFor = (colorId) => (PAINT_COLORS.find((c) => c.id === colorId) ?? PAINT_COLORS[0]).paint;
 
   onMount(() => {
-    const mq = window.matchMedia('(max-width: 480px)');
-    const sync = () => (compact = mq.matches);
+    // The phone layout follows the builder's width (a CSS container query sets --usl-compact),
+    // not the screen's, so it also works in a narrow box on another website.
+    const sync = () => (compact = getComputedStyle(root).getPropertyValue('--usl-compact').trim() === '1');
     sync();
-    mq.addEventListener('change', sync);
+    const ro = new ResizeObserver(sync);
+    ro.observe(root);
     const v = new CarViewer(host, {
       onLoading: (s) => (loading = s),
       onHotspots: (h) => (hotspots = h),
@@ -42,7 +45,7 @@
     });
     viewer = v;
     return () => {
-      mq.removeEventListener('change', sync);
+      ro.disconnect();
       v.dispose();
     };
   });
@@ -84,7 +87,7 @@
   }
 </script>
 
-<div class="configurator">
+<div class="configurator" bind:this={root}>
   <div class="viewer" bind:this={host}>
     {#if !compact && loadedCarId === car.id}
       {#each hotspots as spot (spot.id)}
@@ -196,6 +199,7 @@
 
 <style>
   .configurator {
+    --usl-compact: 0;
     position: relative;
     height: 85%;
     width: 100%;
@@ -471,8 +475,9 @@
     background-color: rgba(245, 53, 41, 0.3) !important;
   }
 
-  @media (max-width: 480px) {
+  @container builder (max-width: 480px) {
     .configurator {
+      --usl-compact: 1;
       height: auto;
     }
     .viewer {

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Car builder embed demo</title>
+    <meta name="robots" content="noindex" />
+    <!--
+      A stand-in for the client's website, served at /embed/demo.html. Its styles are deliberately
+      unlike the car builder's (light page, serif type, large root font size, centered text,
+      restyled buttons and headings) to show that neither side's CSS reaches the other.
+    -->
+    <style>
+      html { font-size: 20px; }
+      body {
+        margin: 0;
+        background: #f4f1ea;
+        color: #222;
+        font-family: Georgia, 'Times New Roman', serif;
+        line-height: 1.8;
+        text-align: center;
+        letter-spacing: 0.02em;
+      }
+      header, footer { padding: 1.2rem; background: #fff; border-bottom: 1px solid #ddd; }
+      footer { border-top: 1px solid #ddd; border-bottom: 0; }
+      main { max-width: 1280px; margin: 0 auto; padding: 1rem; }
+      h1 { font-size: 1.6rem; margin: 0; }
+      h3 { color: #a33; font-size: 2rem; text-transform: lowercase; }
+      button { background: #17703f; color: #fff; border: 0; border-radius: 999px; padding: 0.4rem 1rem; font: inherit; }
+      .note { font-size: 0.8rem; color: #666; }
+      code { background: #e9e4d8; padding: 0.1rem 0.3rem; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Example host page</h1>
+      <p class="note">This page stands in for the client's website. The car builder below is added with two lines of HTML.</p>
+    </header>
+    <main>
+      <h3>A heading styled by the host page</h3>
+      <p><button type="button">A host page button</button></p>
+
+      <!-- 1. Where the builder goes. Options: data-car (sedan, coupe, bandolero) and data-height. -->
+      <div data-us-legends-car-builder data-car="coupe" data-height="800px"></div>
+
+      <p class="note">Text after the builder, to show it sits in the page flow.</p>
+    </main>
+    <footer class="note">
+      Embed code: <code>&lt;div data-us-legends-car-builder&gt;&lt;/div&gt;</code> plus
+      <code>&lt;script type="module" src="…/embed/car-builder.js"&gt;&lt;/script&gt;</code>
+    </footer>
+
+    <!-- 2. The script. On another site, use the full address: https://YOUR-NETLIFY-SITE/embed/car-builder.js -->
+    <script type="module" src="./car-builder.js"></script>
+  </body>
+</html>

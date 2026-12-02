@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import submitLead from './netlify/functions/submit.mjs';
@@ -28,6 +29,17 @@ function localLeadApi() {
   };
 }
 
+/** Adds embed/demo.html (a stand-in client page) to the embed build, next to car-builder.js. */
+function embedDemoPage() {
+  return {
+    name: 'embed-demo-page',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'demo.html', source: fs.readFileSync('embed/demo.html', 'utf8') });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // `--mode preview`: shareable static copy with no lead server (see scripts/make-preview-models.mjs).
   // Asset names stay unhashed and nothing is inlined, so preview models find their texture files.
@@ -35,6 +47,32 @@ export default defineConfig(({ mode }) => {
   // `--mode demo`: the production site for Netlify drag-and-drop deploys, which can't run the lead
   // function; the form confirms without sending.
   const demo = mode === 'demo';
+  // `--mode embed` / `--mode embed-demo`: the builder as a script other websites embed (src/embed.js),
+  // written to dist/embed/ (or dist-demo/embed/) so it's served by the same Netlify site.
+  // Component styles go into the script and land inside the builder's shadow root.
+  const embed = mode === 'embed' || mode === 'embed-demo';
+  if (embed) {
+    return {
+      base: './', // assets resolve from the script's own location, wherever the host page is
+      plugins: [svelte({ compilerOptions: { css: 'injected' }, emitCss: false }), embedDemoPage()],
+      assetsInclude: ['**/*.glb'],
+      build: {
+        outDir: mode === 'embed-demo' ? 'dist-demo/embed' : 'dist/embed',
+        emptyOutDir: true,
+        copyPublicDir: false,
+        chunkSizeWarningLimit: 1200,
+        rollupOptions: {
+          input: 'src/embed.js',
+          preserveEntrySignatures: 'exports-only',
+          output: {
+            entryFileNames: 'car-builder.js',
+            chunkFileNames: 'assets/[name]-[hash].js',
+            assetFileNames: 'assets/[name]-[hash][extname]',
+          },
+        },
+      },
+    };
+  }
   return {
     base: './',
     plugins: [svelte(), localLeadApi()],
